@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UtiliTrack Admin · Users</title>
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#080D12">
+</head>
+<body class="guarded">
+  <nav id="nav" class="w3-sidebar w3-bar-block"></nav>
+  <div class="main">
+    <h1 class="page-title">Users</h1>
+    <p class="page-desc">Search, review and enable or disable every UtiliTrack account.</p>
+
+    <div class="card w3-card">
+      <div class="w3-row-padding" style="margin:0 -8px 12px">
+        <div class="w3-col m4"><input id="search" class="w3-input w3-border w3-round" placeholder="Search name or email…"></div>
+        <div class="w3-col m3">
+          <select id="role" class="w3-select w3-border w3-round">
+            <option value="">All roles</option>
+            <option value="household">Household</option>
+            <option value="landlord">Landlord</option>
+            <option value="tenant">Tenant</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="w3-col m2">
+          <select id="status" class="w3-select w3-border w3-round">
+            <option value="">Any status</option><option value="active">Active</option><option value="disabled">Disabled</option>
+          </select>
+        </div>
+        <div class="w3-col m3 w3-small muted" style="padding-top:10px" id="count"></div>
+      </div>
+      <div class="w3-responsive">
+        <table class="w3-table-all w3-hoverable w3-small">
+          <thead><tr class="w3-light-grey"><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Rooms</th><th>Signed up</th><th>Last bill</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="pager" class="w3-margin-top w3-right-align"></div>
+    </div>
+  </div>
+
+  <!-- User detail modal -->
+  <div id="modal" class="w3-modal">
+    <div class="w3-modal-content w3-card-4 w3-round w3-animate-top" style="max-width:860px">
+      <header class="w3-container w3-teal w3-round">
+        <span id="closeModal" class="w3-button w3-display-topright w3-round">×</span>
+        <h3 id="mTitle"></h3>
+      </header>
+      <div class="w3-container w3-padding-16" id="mBody"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAdmin } from './js/auth-guard.js';
+    import { renderNav, escapeHtml, ICONS } from './js/nav.js';
+    import { auth, db, collection, collectionGroup, getDocs, doc, updateDoc, serverTimestamp, query, orderBy } from './js/firebase.js';
+    import { ROLE_LABEL, dateStr, toDate, peso, num, ownerOf, showError, toast, confirmDialog, createPager, $ } from './js/util.js';
+
+    const { profile } = await requireAdmin();
+    renderNav(profile);
+
+    let users = [];
+    const startStatus = new URLSearchParams(location.search).get('status');
+    if (startStatus) $('status').value = startStatus;
+    const pager = createPager('pager', 10, render);
+    const roomCount = {};
+    const lastBill = {};
+
+    async function load() {
+      try {
+        const [uSnap, bSnap, rSnap] = await Promise.all([
+          getDocs(collection(db, 'users')),
+          getDocs(collectionGroup(db, 'bills')),
+          getDocs(collectionGroup(db, 'rooms')),
+        ]);
+        users = uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        rSnap.docs.forEach((d) => { if (d.data().active !== false) { const o = ownerOf(d); roomCount[o] = (roomCount[o] || 0) + 1; } });
+        bSnap.docs.forEach((d) => {
+          const o = ownerOf(d);
+          const t = toDate(d.data().createdAt);
+          if (t && (!lastBill[o] || t > lastBill[o])) lastBill[o] = t;
+        });
+        render();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    function render() {
+      const q = $('search').value.trim().toLowerCase();
+      const role = $('role').value;
+      const status = $('status').value;
+      const list = users
+        .filter((u) => (!role || u.role === role)
+          && (!status || (status === 'disabled' ? u.status === 'disabled' : u.status !== 'disabled'))
+          && (!q || `${u.name} ${u.email}`.toLowerCase().includes(q)))
+        .sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+      $('count').textContent = `${list.length} of ${users.length} users`;
+      const page = pager.slice(list);
+      pager.render(list.length);
+      $('rows').innerHTML = page.length ? page.map((u) => `
+        <tr class="clickable ${u.status === 'disabled' ? 'row-disabled' : ''}" data-id="${u.id}">
+          <td><b>${escapeHtml(u.name)}</b>${u.status === 'disabled' ? ' <span class="badge b-disabled">Disabled</span>' : ''}${u.id === profile.id ? ' <span class="badge b-role">You</span>' : ''}</td>
+          <td>${escapeHtml(u.email)}</td>
+          <td><span class="badge b-role">${ROLE_LABEL[u.role] || escapeHtml(u.role)}</span></td>
+          <td><span class="badge b-${u.status === 'disabled' ? 'disabled' : 'active'}">${u.status === 'disabled' ? 'Disabled' : 'Active'}</span></td>
+          <td>${u.role === 'landlord' ? roomCount[u.id] || 0 : '—'}</td>
+          <td>${dateStr(u.createdAt)}</td>
+          <td>${lastBill[u.id] ? lastBill[u.id].toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</td>
+          <td><button class="w3-button w3-small w3-border w3-round">Open</button></td>
+        </tr>`).join('') : '<tr><td colspan="8" class="muted">No users match.</td></tr>';
+    }
+
+    async function setDisabled(user, disabled) {
+      if (user.id === profile.id) return toast('You cannot disable your own account.', 'red');
+      const ok = await confirmDialog(disabled
+        ? { title: `Disable ${user.name}?`, message: 'They will not be able to log in to the UtiliTrack app until you enable the account again. Their data is kept.', confirmText: 'Disable account', danger: true }
+        : { title: `Enable ${user.name}?`, message: 'They will be able to log in to the UtiliTrack app again.', confirmText: 'Enable account' });
+      if (!ok) return;
+      try {
+        // Prefer the Node.js API (also blocks Firebase Authentication login) when the Admin SDK is set up.
+        const status = await fetch('/api/status').then((r) => r.json()).catch(() => ({}));
+        const token = await auth.currentUser.getIdToken();
+        const res = !status.adminSdk ? null : await fetch(`/api/users/${user.id}/disabled`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ disabled }),
+        }).catch(() => null);
+        if (!res || res.status === 501 || res.status === 404) {
+          // Admin SDK not configured: set status in Firestore. The app blocks disabled accounts at login.
+          await updateDoc(doc(db, 'users', user.id), { status: disabled ? 'disabled' : 'active', statusUpdatedAt: serverTimestamp() });
+        } else if (!res.ok) {
+          throw new Error((await res.json()).error || 'Request failed');
+        }
+        user.status = disabled ? 'disabled' : 'active';
+        toast(`${user.name} is now ${user.status}.`);
+        render();
+        openUser(user.id);
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    // Latest billing information: newest period's main (or household) bill.
+    function latestBox(bills) {
+      const main = bills.filter((b) => b.kind !== 'room');
+      const b = main[0] || bills[0];
+      if (!b) return '<div class="w3-panel w3-light-grey w3-round w3-padding">No bills yet.</div>';
+      return `<div class="w3-panel w3-round w3-padding latest-bill">
+        <b>Latest bill · ${escapeHtml(b.periodLabel)}</b>${b.isEstimate ? ' <span class="badge b-est">Estimated</span>' : ''}<br>
+        <span class="u-ico elec">${ICONS.bolt}</span> ${num(b.electricity?.kwh)} kWh (${peso(b.electricity?.amount)}) &nbsp; <span class="u-ico water">${ICONS.drop}</span> ${num(b.water?.m3)} m³ (${peso(b.water?.amount)})<br>
+        Total <b>${peso(b.total)}</b> · <span class="badge b-${b.status === 'paid' ? 'paid' : 'unpaid'}">${b.status === 'paid' ? 'Paid' : 'Unpaid'}</span> · saved ${dateStr(b.createdAt)}
+      </div>`;
+    }
+
+    async function openUser(id) {
+      const u = users.find((x) => x.id === id);
+      $('mTitle').textContent = `${u.name} · ${ROLE_LABEL[u.role] || u.role}`;
+      $('mBody').innerHTML = '<p class="muted">Loading…</p>';
+      $('modal').style.display = 'block';
+      try {
+        const [rooms, bills] = await Promise.all([
+          getDocs(query(collection(db, 'users', id, 'rooms'), orderBy('createdAt', 'asc'))),
+          getDocs(query(collection(db, 'users', id, 'bills'), orderBy('periodKey', 'desc'))),
+        ]);
+        const r = u.rates || {};
+        $('mBody').innerHTML = `
+          <div class="w3-row-padding" style="margin:0 -16px">
+            <div class="w3-half">
+              <p><b>Email:</b> ${escapeHtml(u.email)}<br>
+              <b>Status:</b> <span class="badge b-${u.status === 'disabled' ? 'disabled' : 'active'}">${u.status === 'disabled' ? 'Disabled' : 'Active'}</span><br>
+              <b>Signed up:</b> ${dateStr(u.createdAt)}<br>
+              ${u.role === 'tenant' ? `<b>Room:</b> ${escapeHtml(u.roomName || '—')} (landlord ${escapeHtml(u.landlordName || '—')})` : `<b>Cycle start day:</b> ${u.cycleStartDay || 1}`}</p>
+            </div>
+            <div class="w3-half">
+              ${u.rates ? `<p><b>Rates:</b> <span class="u-ico elec">${ICONS.bolt}</span> ${peso(r.electricityPerKwh)}/kWh + ${peso(r.electricityFixed)} fixed<br><span class="u-ico water">${ICONS.drop}</span> ${peso(r.waterPerCubicM)}/m³ + ${peso(r.waterFixed)} fixed</p>` : ''}
+              ${u.id === profile.id ? '<p class="w3-small muted">This is your own account, so it cannot be disabled here.</p>' : ''}
+              ${u.role !== 'admin' ? `<button id="toggle" class="w3-button w3-round ${u.status === 'disabled' ? 'w3-teal' : 'w3-red'}">${u.status === 'disabled' ? 'Enable account' : 'Disable account'}</button>` : ''}
+            </div>
+          </div>
+          ${latestBox(bills.docs.map((d) => d.data()))}
+          ${u.role === 'landlord' ? `
+            <h5>Rooms (${rooms.size})</h5>
+            <table class="w3-table-all w3-small"><tr class="w3-light-grey"><th>Room</th><th>Tenant</th><th>Occupants</th><th>Meter</th><th>Active</th></tr>
+            ${rooms.docs.map((d) => { const x = d.data(); return `<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.tenantName || '—')}</td><td>${x.occupants ?? 0}</td><td>${x.meterType === 'submetered' ? 'Sub-metered' : 'Shared'}</td><td>${x.active === false ? 'Archived' : 'Yes'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No rooms.</td></tr>'}
+            </table>` : ''}
+          <h5>Bills (${bills.size}) <span class="w3-small muted">read only</span></h5>
+          <div class="w3-responsive"><table class="w3-table-all w3-small"><tr class="w3-light-grey"><th>Period</th><th>Meter</th><th>kWh</th><th>m³</th><th>Total</th><th>Status</th></tr>
+          ${bills.docs.map((d) => { const b = d.data(); return `<tr><td>${escapeHtml(b.periodLabel)}</td><td>${b.kind === 'room' ? escapeHtml(b.roomName) : 'Main'}${b.isEstimate ? ' <span class="badge b-est">Est.</span>' : ''}</td><td>${num(b.electricity?.kwh)}</td><td>${num(b.water?.m3)}</td><td>${peso(b.total)}</td><td><span class="badge b-${b.status === 'paid' ? 'paid' : 'unpaid'}">${b.status === 'paid' ? 'Paid' : 'Unpaid'}</span></td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">No bills.</td></tr>'}
+          </table></div>`;
+        const t = document.getElementById('toggle');
+        if (t) t.onclick = () => setDisabled(u, u.status !== 'disabled');
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    $('rows').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (tr) openUser(tr.dataset.id);
+    });
+    $('search').addEventListener('input', () => { pager.reset(); render(); });
+    $('role').addEventListener('change', () => { pager.reset(); render(); });
+    $('status').addEventListener('change', () => { pager.reset(); render(); });
+    $('closeModal').onclick = () => { $('modal').style.display = 'none'; };
+    $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').style.display = 'none'; });
+
+    load();
+  </script>
+</body>
+</html>

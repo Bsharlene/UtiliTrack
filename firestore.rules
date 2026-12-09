@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// UtiliTrack Firestore security rules.
+// Deploy: Firebase console > Firestore Database > Rules > paste this file > Publish
+//    or:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function myPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return isSignedIn() && exists(myPath()); }
+    function me() { return get(myPath()).data; }
+    function isAdmin() { return hasProfile() && me().role == 'admin'; }
+    // Writes from disabled accounts are rejected.
+    function isActive() { return hasProfile() && me().get('status', 'active') != 'disabled'; }
+    // A tenant linked to this landlord.
+    function isTenantOf(landlordUid) {
+      return hasProfile() && me().role == 'tenant' && me().get('landlordUid', '') == landlordUid;
+    }
+    function myRoomId() { return me().get('roomId', ''); }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Sign-up: never admin, always active, and no room link yet.
+      allow create: if isOwner(uid)
+        && request.resource.data.role in ['household', 'landlord', 'tenant']
+        && request.resource.data.status == 'active'
+        && !('landlordUid' in request.resource.data)
+        && !('roomId' in request.resource.data);
+
+      // Owners update their profile but cannot change role or status.
+      // Admins may only change status.
+      allow update: if (isOwner(uid) && isActive()
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.get('status', 'active') == resource.data.get('status', 'active')
+          && (linkUnchanged() || linkValid()))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusUpdatedAt']));
+
+      allow delete: if false;
+
+      function linkUnchanged() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['landlordUid', 'roomId', 'joinCode']);
+      }
+      // A tenant may set landlordUid and roomId only with a join code that matches them.
+      function linkValid() {
+        let codePath = /databases/$(database)/documents/joinCodes/$(request.resource.data.joinCode);
+        return resource.data.role == 'tenant'
+          && exists(codePath)
+          && get(codePath).data.landlordUid == request.resource.data.landlordUid
+          && get(codePath).data.roomId == request.resource.data.roomId;
+      }
+
+      match /rooms/{roomId} {
+        allow read: if isOwner(uid) || isAdmin() || (isTenantOf(uid) && myRoomId() == roomId);
+        allow write: if isOwner(uid) && isActive();
+      }
+
+      match /bills/{billId} {
+        allow read: if isOwner(uid) || isAdmin()
+          || (isTenantOf(uid) && resource.data.roomId == myRoomId());
+        allow write: if isOwner(uid) && isActive();
+      }
+
+      match /readings/{readingId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) && isActive();
+      }
+
+      match /summaries/{periodKey} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) && isActive();
+      }
+    }
+
+    // Admin website collection group queries (all bills / all rooms across users).
+    match /{path=**}/bills/{billId} {
+      allow read: if isAdmin();
+    }
+    match /{path=**}/rooms/{roomId} {
+      allow read: if isAdmin();
+    }
+
+    // ---------- tenant join codes ----------
+    match /joinCodes/{code} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn() && isActive()
+        && request.resource.data.landlordUid == request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/rooms/$(request.resource.data.roomId));
+      allow update, delete: if isSignedIn() && resource.data.landlordUid == request.auth.uid;
+    }
+
+    // ---------- admin-managed data ----------
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && (docId != 'defaultRates' || validRates(request.resource.data));
+    }
+    // All four rates must be numbers from 0 to 100,000.
+    function validMoney(v) { return (v is number) && v >= 0 && v <= 100000; }
+    function validRates(d) {
+      return validMoney(d.electricityPerKwh) && validMoney(d.waterPerCubicM)
+        && validMoney(d.electricityFixed) && validMoney(d.waterFixed);
+    }
+
+    match /notices/{noticeId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.published == true);
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && validNotice(request.resource.data);
+    }
+    // A notice needs a title and message, a known audience, and a true/false published flag.
+    function validNotice(d) {
+      return (d.title is string) && d.title.size() > 0 && d.title.size() <= 80
+        && (d.body is string) && d.body.size() > 0 && d.body.size() <= 500
+        && d.audience in ['all', 'household', 'landlord', 'tenant']
+        && (d.published is bool);
+    }
+
+    // Everything else is denied by default.
+  }
+}

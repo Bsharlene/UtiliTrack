@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UtiliTrack Admin · Notices</title>
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#080D12">
+</head>
+<body class="guarded">
+  <nav id="nav" class="w3-sidebar w3-bar-block"></nav>
+  <div class="main">
+    <h1 class="page-title">Notices</h1>
+    <p class="page-desc">Published notices appear as a banner on the mobile app's home screen for the chosen audience.</p>
+    <button id="new" class="w3-button w3-teal w3-round w3-margin-bottom"><i data-ico="plus"></i> New notice</button>
+    <div class="card w3-card">
+      <div class="w3-responsive">
+        <table class="w3-table-all w3-small">
+          <thead><tr class="w3-light-grey"><th>Title</th><th>Audience</th><th>Status</th><th>Created</th><th style="width:270px">Actions</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="w3-modal">
+    <div class="w3-modal-content w3-card-4 w3-round" style="max-width:560px">
+      <form id="form" class="w3-container w3-padding-16">
+        <h4 id="formTitle">New notice</h4>
+        <label>Title</label>
+        <input id="title" class="w3-input w3-border w3-round w3-margin-bottom" maxlength="80" required>
+        <label>Message</label>
+        <textarea id="body" class="w3-input w3-border w3-round w3-margin-bottom" rows="4" maxlength="500" required></textarea>
+        <label>Audience</label>
+        <select id="audience" class="w3-select w3-border w3-round w3-margin-bottom">
+          <option value="all">Everyone</option><option value="household">Households</option>
+          <option value="landlord">Landlords</option><option value="tenant">Tenants</option>
+        </select>
+        <p><input id="published" class="w3-check" type="checkbox"> <label for="published">Publish now</label></p>
+        <div class="w3-right-align">
+          <button type="button" id="cancel" class="w3-button w3-border w3-round">Cancel</button>
+          <button type="submit" class="w3-button w3-teal w3-round">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAdmin } from './js/auth-guard.js';
+    import { renderNav, escapeHtml } from './js/nav.js';
+    import { db, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from './js/firebase.js';
+    import { dateStr, toDate, toast, confirmDialog, showError, $ } from './js/util.js';
+
+    const { profile } = await requireAdmin();
+    renderNav(profile);
+    const AUD = { all: 'Everyone', household: 'Households', landlord: 'Landlords', tenant: 'Tenants' };
+    let notices = [];
+    let editingId = null;
+
+    async function load() {
+      try {
+        const snap = await getDocs(collection(db, 'notices'));
+        notices = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+        $('rows').innerHTML = notices.length ? notices.map((n) => `
+          <tr>
+            <td><b>${escapeHtml(n.title)}</b><div class="muted">${escapeHtml(n.body).slice(0, 120)}</div></td>
+            <td>${AUD[n.audience] || 'Everyone'}</td>
+            <td><span class="badge b-${n.published ? 'published' : 'draft'}">${n.published ? 'Published' : 'Draft'}</span></td>
+            <td>${dateStr(n.createdAt)}</td>
+            <td>
+              <button class="w3-button w3-small w3-border w3-round" data-act="edit" data-id="${n.id}">Edit</button>
+              <button class="w3-button w3-small w3-border w3-round" data-act="toggle" data-id="${n.id}">${n.published ? 'Unpublish' : 'Publish'}</button>
+              <button class="w3-button w3-small w3-border w3-border-red w3-text-red w3-round" data-act="delete" data-id="${n.id}">Delete</button>
+            </td>
+          </tr>`).join('') : '<tr><td colspan="5" class="muted">No notices yet.</td></tr>';
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    function openForm(n = null) {
+      editingId = n ? n.id : null;
+      $('formTitle').textContent = n ? 'Edit notice' : 'New notice';
+      $('title').value = n?.title || '';
+      $('body').value = n?.body || '';
+      $('audience').value = n?.audience || 'all';
+      $('published').checked = n ? !!n.published : true;
+      $('modal').style.display = 'block';
+    }
+
+    $('new').onclick = () => openForm();
+    $('cancel').onclick = () => { $('modal').style.display = 'none'; };
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        title: $('title').value.trim(),
+        body: $('body').value.trim(),
+        audience: $('audience').value,
+        published: $('published').checked,
+        updatedAt: serverTimestamp(),
+      };
+      try {
+        if (editingId) await updateDoc(doc(db, 'notices', editingId), data);
+        else await addDoc(collection(db, 'notices'), { ...data, createdAt: serverTimestamp(), createdBy: profile.id });
+        $('modal').style.display = 'none';
+        toast('Notice saved.');
+        load();
+      } catch (err) {
+        showError(err);
+      }
+    });
+
+    $('rows').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const n = notices.find((x) => x.id === btn.dataset.id);
+      try {
+        if (btn.dataset.act === 'edit') return openForm(n);
+        if (btn.dataset.act === 'toggle') {
+          await updateDoc(doc(db, 'notices', n.id), { published: !n.published, updatedAt: serverTimestamp() });
+          toast(n.published ? 'Notice unpublished.' : 'Notice published.');
+        }
+        if (btn.dataset.act === 'delete') {
+          if (!(await confirmDialog({ title: 'Delete this notice?', message: `"${n.title}" will be removed for every user. This cannot be undone.`, confirmText: 'Delete', danger: true }))) return;
+          await deleteDoc(doc(db, 'notices', n.id));
+          toast('Notice deleted.');
+        }
+        load();
+      } catch (err) {
+        showError(err);
+      }
+    });
+
+    load();
+    // Opened from the dashboard's "Post a notice" shortcut.
+    if (new URLSearchParams(location.search).has('new')) openForm();
+  </script>
+</body>
+</html>

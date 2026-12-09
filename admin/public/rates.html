@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UtiliTrack Admin · Default rates</title>
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#080D12">
+</head>
+<body class="guarded">
+  <nav id="nav" class="w3-sidebar w3-bar-block"></nav>
+  <div class="main">
+    <h1 class="page-title">Default rates</h1>
+    <p class="page-desc">New accounts start with these rates. Existing users keep their own rates until they tap “Reset to default” in the app.</p>
+
+    <form id="form" class="card w3-card" style="max-width:640px">
+      <h4><i data-ico="bolt" class="u-ico elec"></i> Electricity</h4>
+      <div class="w3-row-padding" style="margin:0 -8px">
+        <div class="w3-half"><label>Rate (₱ per kWh)</label><input id="electricityPerKwh" class="w3-input w3-border w3-round" type="text" inputmode="decimal" placeholder="e.g. 11.50"><div class="w3-small w3-text-red" id="electricityPerKwhErr"></div></div>
+        <div class="w3-half"><label>Fixed charge per cycle (₱)</label><input id="electricityFixed" class="w3-input w3-border w3-round" type="text" inputmode="decimal" placeholder="0.00"><div class="w3-small w3-text-red" id="electricityFixedErr"></div></div>
+      </div>
+      <h4 class="w3-margin-top"><i data-ico="drop" class="u-ico water"></i> Water</h4>
+      <div class="w3-row-padding" style="margin:0 -8px">
+        <div class="w3-half"><label>Rate (₱ per m³)</label><input id="waterPerCubicM" class="w3-input w3-border w3-round" type="text" inputmode="decimal" placeholder="e.g. 11.50"><div class="w3-small w3-text-red" id="waterPerCubicMErr"></div></div>
+        <div class="w3-half"><label>Fixed charge per cycle (₱)</label><input id="waterFixed" class="w3-input w3-border w3-round" type="text" inputmode="decimal" placeholder="0.00"><div class="w3-small w3-text-red" id="waterFixedErr"></div></div>
+      </div>
+      <p class="w3-small muted" id="updated"></p>
+      <button class="w3-button w3-teal w3-round w3-margin-top" type="submit">Save default rates</button>
+    </form>
+  </div>
+
+  <div id="confirm" class="w3-modal">
+    <div class="w3-modal-content w3-card-4 w3-round" style="max-width:480px">
+      <div class="w3-container w3-padding-16">
+        <h4>Save new default rates?</h4>
+        <p id="confirmText"></p>
+        <p class="w3-small muted">Only new users, and users who tap “Reset to default” in the app, get the new rates. Saved bills never change.</p>
+        <div class="w3-right-align">
+          <button id="cancel" class="w3-button w3-border w3-round">Cancel</button>
+          <button id="ok" class="w3-button w3-teal w3-round">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAdmin } from './js/auth-guard.js';
+    import { renderNav } from './js/nav.js';
+    import { db, doc, getDoc, setDoc, serverTimestamp } from './js/firebase.js';
+    import { dateTimeStr, peso, toast, showError, $ } from './js/util.js';
+
+    const { profile } = await requireAdmin();
+    renderNav(profile);
+    const FIELDS = ['electricityPerKwh', 'electricityFixed', 'waterPerCubicM', 'waterFixed'];
+    const ref = doc(db, 'settings', 'defaultRates');
+
+    async function load() {
+      try {
+        const snap = await getDoc(ref);
+        const d = snap.exists() ? snap.data() : { electricityPerKwh: 11.5, waterPerCubicM: 35, electricityFixed: 0, waterFixed: 0 };
+        FIELDS.forEach((f) => { $(f).value = d[f] ?? 0; });
+        $('updated').textContent = snap.exists()
+          ? `Last updated ${dateTimeStr(d.updatedAt)} by ${d.updatedByName || d.updatedBy || 'an admin'}.`
+          : 'Not saved yet. The app uses ₱11.50/kWh and ₱35.00/m³ until you save.';
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    let pending = null;
+    $('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      // Validate: rates are required; fixed charges may be blank (0). All must be numbers of 0 or more.
+      let ok = true;
+      pending = {};
+      FIELDS.forEach((f) => {
+        const raw = $(f).value.trim();
+        const required = f === 'electricityPerKwh' || f === 'waterPerCubicM';
+        let msg = '';
+        if (raw === '') {
+          if (required) msg = 'Required.';
+        } else if (!/^\d+(\.\d+)?$/.test(raw) || !Number.isFinite(Number(raw))) {
+          msg = 'Enter a number of 0 or more.';
+        } else if (Number(raw) > 100000) {
+          msg = 'That looks too large.';
+        }
+        $(`${f}Err`).textContent = msg;
+        if (msg) ok = false;
+        pending[f] = raw === '' ? 0 : Math.round(Number(raw) * 10000) / 10000;
+      });
+      if (!ok) return toast('Please fix the highlighted fields.', 'red');
+      $('confirmText').innerHTML = `Electricity <b>${peso(pending.electricityPerKwh)}/kWh</b> + ${peso(pending.electricityFixed)} fixed<br>Water <b>${peso(pending.waterPerCubicM)}/m³</b> + ${peso(pending.waterFixed)} fixed`;
+      $('confirm').style.display = 'block';
+    });
+    $('cancel').onclick = () => { $('confirm').style.display = 'none'; };
+    $('ok').onclick = async () => {
+      $('confirm').style.display = 'none';
+      $('ok').disabled = true;
+      try {
+        await setDoc(ref, { ...pending, updatedAt: serverTimestamp(), updatedBy: profile.id, updatedByName: profile.name || profile.email });
+        toast('Default rates saved. New users will start with these rates.');
+        load();
+      } catch (err) {
+        showError(err);
+      }
+      $('ok').disabled = false;
+    };
+    load();
+  </script>
+</body>
+</html>

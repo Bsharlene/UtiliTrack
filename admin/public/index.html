@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UtiliTrack Admin · Log in</title>
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#080D12">
+</head>
+<body>
+  <main class="login-shell">
+    <div class="login-card card">
+      <div class="login-brand">
+        <img src="img/logo.png" alt="UtiliTrack logo">
+        <div class="word">UTILITRACK</div>
+        <div class="tag">UTILITY BILLING &amp; TRACKING</div>
+      </div>
+      <h1 class="page-title" style="font-size:20px;text-align:center;margin:0 0 4px">Admin sign in</h1>
+      <p class="page-desc" style="text-align:center">Manage users, records, rates and notices.</p>
+      <form id="loginForm" novalidate>
+        <div id="msg" class="w3-panel w3-pale-red w3-round" role="alert" style="display:none"></div>
+        <label for="email"><b>Email</b></label>
+        <input id="email" class="w3-input w3-border w3-round w3-margin-bottom" type="email" autocomplete="email" placeholder="admin@example.com" required>
+        <label for="password"><b>Password</b></label>
+        <div class="pw-wrap w3-margin-bottom">
+          <input id="password" class="w3-input w3-border w3-round" type="password" autocomplete="current-password" placeholder="Your password" required style="padding-right:44px">
+          <button type="button" id="pwToggle" aria-label="Show password" aria-pressed="false">
+            <svg id="eyeOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="eyeOff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button>
+        </div>
+        <button id="submit" class="w3-button w3-teal w3-block w3-round w3-padding" type="submit">Log in</button>
+        <p class="sample-note" style="margin-top:14px">Only accounts with role <code>admin</code> can enter. See the README for how to create the first admin.</p>
+      </form>
+    </div>
+  </main>
+
+  <script type="module">
+    import { auth, db, isConfigured, signInWithEmailAndPassword, signOut, onAuthStateChanged, doc, getDoc } from './js/firebase.js';
+
+    const msg = document.getElementById('msg');
+    const show = (text) => { msg.textContent = text; msg.style.display = 'block'; };
+
+    // Show / hide password.
+    const pw = document.getElementById('password');
+    document.getElementById('pwToggle').addEventListener('click', (e) => {
+      const showing = pw.type === 'text';
+      pw.type = showing ? 'password' : 'text';
+      e.currentTarget.setAttribute('aria-pressed', String(!showing));
+      e.currentTarget.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      document.getElementById('eyeOn').style.display = showing ? '' : 'none';
+      document.getElementById('eyeOff').style.display = showing ? 'none' : '';
+    });
+
+    if (!isConfigured) show('Firebase is not set up yet. Paste your config into public/js/firebase-config.js.');
+    const params = new URLSearchParams(location.search);
+    if (params.has('denied')) show('Access denied. This account is not an active admin.');
+    if (params.has('expired')) show('Your session ended. Please log in again.');
+
+    async function isAdmin(user) {
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      return snap.exists() && snap.data().role === 'admin' && snap.data().status !== 'disabled';
+    }
+
+    // Already signed in as admin? Go straight to the dashboard.
+    const stop = onAuthStateChanged(auth, async (user) => {
+      stop();
+      if (user && await isAdmin(user).catch(() => false)) location.replace('dashboard.html');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.style.display = 'none';
+      const email = document.getElementById('email').value.trim();
+      if (!email || !pw.value) return show('Please enter your email and password.');
+      const btn = document.getElementById('submit');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Signing in…';
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, pw.value);
+        if (await isAdmin(cred.user)) {
+          location.replace('dashboard.html');
+          return;
+        }
+        await signOut(auth);
+        show('Access denied. This account is not an active admin.');
+      } catch (err) {
+        const codes = {
+          'auth/invalid-credential': 'Wrong email or password.',
+          'auth/wrong-password': 'Wrong email or password.',
+          'auth/user-not-found': 'Wrong email or password.',
+          'auth/user-disabled': 'This account has been disabled.',
+          'auth/too-many-requests': 'Too many attempts. Try again later.',
+          'auth/invalid-email': 'Please enter a valid email address.',
+          'auth/network-request-failed': 'No internet connection. Check your network and try again.',
+        };
+        show(codes[err.code] || err.message);
+      }
+      btn.disabled = false;
+      btn.textContent = 'Log in';
+    });
+  </script>
+</body>
+</html>

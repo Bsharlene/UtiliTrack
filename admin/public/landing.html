@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UtiliTrack · Electricity and Water Utility Billing and Consumption Tracking</title>
+  <meta name="description" content="UtiliTrack is an electricity and water utility billing calculator and consumption tracking system for households, landlords and tenants.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap">
+  <link rel="preload" as="image" href="img/hero-city.png">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#0B282E">
+</head>
+<body>
+
+  <!-- Icon set (inline SVG symbols, reused with <use>) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.7s-6.5 7.2-6.5 11.8a6.5 6.5 0 0 0 13 0C18.5 9.9 12 2.7 12 2.7z"/><path d="M9 14.8a3 3 0 0 0 3 3"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h6.1L10 22l8.4-11.6h-6.1L13.2 2z"/></symbol>
+      <symbol id="i-peso" viewBox="0 0 24 24"><path d="M8 20V4h5a4 4 0 0 1 0 8H8"/><path d="M5.5 8h13M5.5 11h13"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 2.8h12v18.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 19.6z" transform="translate(0 0)"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol>
+      <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2"/><path d="M8.5 6.8h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3M8.5 17.8h.01M12 17.8h.01"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></symbol>
+      <symbol id="i-building" viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="18" rx="1.5"/><path d="M8.5 7h2M13.5 7h2M8.5 11h2M13.5 11h2M8.5 15h2M13.5 15h2M10.5 21v-2.5h3V21"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><rect x="5.5" y="12" width="3" height="6" rx=".8"/><rect x="10.5" y="8" width="3" height="10" rx=".8"/><rect x="15.5" y="4.5" width="3" height="13.5" rx=".8"/></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/><circle cx="12" cy="17" r="1.2"/><path d="M6.5 11.5l1 .8M12 7v1.3M17.5 11.5l-1 .8"/></symbol>
+      <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 3.5h4.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H14"/><path d="M10 16.5 14.5 12 10 7.5M14.5 12H3.5"/></symbol>
+      <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.2"/><path d="M3.5 9h17M9.5 9v11.5"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/><path d="M13 7l4 4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#about">Skip to content</a>
+
+  <!-- ================= NAVIGATION ================= -->
+  <header class="site-header" id="siteHeader">
+    <nav class="nav container" aria-label="Main">
+      <a class="nav-brand" href="#home" aria-label="UtiliTrack home">
+        <img src="img/logo.png" alt="UtiliTrack logo" width="640" height="320">
+        <span class="nav-brand-text">
+          <span class="nav-brand-name">UtiliTrack</span>
+          <span class="nav-brand-tag">Utility Billing &amp; Tracking</span>
+        </span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navMenu">
+        <svg class="ico ico-open"><use href="#i-menu"/></svg>
+        <svg class="ico ico-close"><use href="#i-close"/></svg>
+      </button>
+
+      <div class="nav-menu" id="navMenu">
+        <ul class="nav-links">
+          <li><a class="nav-link" href="#home" data-section="home">Home</a></li>
+          <li><a class="nav-link" href="#about" data-section="about">About the System</a></li>
+          <li><a class="nav-link" href="#features" data-section="features">Features</a></li>
+          <li><a class="nav-link" href="#how-it-works" data-section="how-it-works">How It Works</a></li>
+          <li><a class="nav-link" href="#contact" data-section="contact">Contact</a></li>
+        </ul>
+        <a class="btn btn-primary btn-sm nav-signin" href="index.html">
+          <svg class="ico"><use href="#i-login"/></svg>Sign In
+        </a>
+      </div>
+    </nav>
+  </header>
+  <div class="nav-backdrop" id="navBackdrop" hidden></div>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-overlay" aria-hidden="true"></div>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal"><span class="dot dot-water"></span>Electricity &amp; Water Utility Billing</p>
+          <h1 class="hero-title reveal" id="heroTitle">
+            Smarter Utility Management.
+            <span class="hero-title-accent">Better Control of Your Consumption.</span>
+          </h1>
+          <p class="hero-sub reveal">Track your resources. Understand your usage. Manage your bills.</p>
+          <p class="hero-desc reveal">UtiliTrack simplifies electricity and water utility management by helping households, landlords, and tenants monitor consumption, calculate utility bills, manage meter readings, and review billing records through one convenient platform.</p>
+          <div class="hero-actions reveal">
+            <a class="btn btn-primary btn-lg" href="index.html">Get Started<svg class="ico"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost btn-lg" href="#features">Explore Features</a>
+          </div>
+        </div>
+
+        <aside class="glance glass reveal" aria-labelledby="glanceTitle">
+          <div class="glance-head">
+            <h2 class="glance-title" id="glanceTitle">Your Utilities at a Glance</h2>
+            <span class="glance-chip">Overview</span>
+          </div>
+
+          <div class="glance-item glance-elec">
+            <span class="glance-icon"><svg class="ico"><use href="#i-bolt"/></svg></span>
+            <div class="glance-body">
+              <span class="glance-label">Electricity Consumption</span>
+              <span class="glance-desc">Meter readings measured per billing period</span>
+            </div>
+            <span class="glance-unit">kWh</span>
+          </div>
+
+          <div class="glance-item glance-water">
+            <span class="glance-icon"><svg class="ico"><use href="#i-drop"/></svg></span>
+            <div class="glance-body">
+              <span class="glance-label">Water Consumption</span>
+              <span class="glance-desc">Meter readings measured per billing period</span>
+            </div>
+            <span class="glance-unit">m³</span>
+          </div>
+
+          <div class="glance-item glance-bill">
+            <span class="glance-icon"><svg class="ico"><use href="#i-peso"/></svg></span>
+            <div class="glance-body">
+              <span class="glance-label">Utility Billing</span>
+              <span class="glance-desc">Computed from consumption and applicable rates</span>
+            </div>
+            <span class="glance-unit">PHP</span>
+          </div>
+
+          <p class="glance-foot"><svg class="ico"><use href="#i-shield"/></svg>Sign in to see the readings and bills for your own account.</p>
+        </aside>
+      </div>
+
+      <a class="hero-scroll" href="#about" aria-label="Scroll to About the System">
+        <svg class="ico"><use href="#i-down"/></svg>
+      </a>
+    </section>
+
+    <!-- ================= ABOUT ================= -->
+    <section class="section" id="about" aria-labelledby="aboutTitle">
+      <div class="container about-grid">
+        <div class="about-copy">
+          <p class="eyebrow reveal"><span class="dot dot-bill"></span>About the System</p>
+          <h2 class="section-title reveal" id="aboutTitle">One Platform for Your Utility Management.</h2>
+          <p class="lead reveal">UtiliTrack is an Electricity and Water Utility Billing Calculator and Consumption Tracking System. It turns meter readings into clear, accurate bills and keeps every billing period on record.</p>
+          <p class="reveal">Utility costs are easy to lose track of when readings are written on paper and bills are worked out by hand. UtiliTrack brings readings, rates, bills and consumption history into one place, so households, landlords, and tenants can see what they used and what they owe.</p>
+          <div class="about-pills reveal">
+            <span class="pill pill-elec"><svg class="ico"><use href="#i-bolt"/></svg>Electricity in kWh</span>
+            <span class="pill pill-water"><svg class="ico"><use href="#i-drop"/></svg>Water in m³</span>
+            <span class="pill pill-bill"><svg class="ico"><use href="#i-peso"/></svg>Bills in PHP</span>
+          </div>
+        </div>
+
+        <ul class="about-cards">
+          <li class="mini-card glass reveal"><span class="mini-icon c-water"><svg class="ico"><use href="#i-gauge"/></svg></span><div><h3>Monitor consumption</h3><p>Follow electricity and water use from one billing period to the next.</p></div></li>
+          <li class="mini-card glass reveal"><span class="mini-icon c-elec"><svg class="ico"><use href="#i-pen"/></svg></span><div><h3>Record meter readings</h3><p>Enter previous and current readings, then review them any time.</p></div></li>
+          <li class="mini-card glass reveal"><span class="mini-icon c-bill"><svg class="ico"><use href="#i-calc"/></svg></span><div><h3>Calculate utility bills</h3><p>Bills are computed from consumption and the rates that apply.</p></div></li>
+          <li class="mini-card glass reveal"><span class="mini-icon c-water"><svg class="ico"><use href="#i-history"/></svg></span><div><h3>Track billing periods</h3><p>Every saved bill stays on record by billing period.</p></div></li>
+          <li class="mini-card glass reveal"><span class="mini-icon c-elec"><svg class="ico"><use href="#i-chart"/></svg></span><div><h3>Understand your history</h3><p>See how usage changes over time through consumption summaries.</p></div></li>
+          <li class="mini-card glass reveal"><span class="mini-icon c-bill"><svg class="ico"><use href="#i-receipt"/></svg></span><div><h3>Manage expenses</h3><p>Keep utility spending organized and easy to explain.</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= FEATURES ================= -->
+    <section class="section section-alt" id="features" aria-labelledby="featuresTitle">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow reveal"><span class="dot dot-elec"></span>Features</p>
+          <h2 class="section-title reveal" id="featuresTitle">Everything You Need to Track and Bill Utilities.</h2>
+          <p class="section-intro reveal">From the first meter reading to the final bill, UtiliTrack keeps electricity and water records organized for every type of user.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card glass reveal" style="--accent: var(--elec)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-bolt"/></svg></span>
+            <h3>Electricity Consumption Tracking</h3>
+            <p>Monitor electricity usage through meter readings measured in kWh.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--water)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-drop"/></svg></span>
+            <h3>Water Consumption Tracking</h3>
+            <p>Monitor water usage through meter readings measured in cubic meters.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--bill)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-calc"/></svg></span>
+            <h3>Automated Billing Calculation</h3>
+            <p>Calculate utility expenses based on consumption and applicable rates.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--water)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-history"/></svg></span>
+            <h3>Billing History</h3>
+            <p>Review previous bills, billing periods, and consumption records.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--bill)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-home"/></svg></span>
+            <h3>Household Management</h3>
+            <p>Manage household utility information and monitor consumption.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--elec)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-building"/></svg></span>
+            <h3>Landlord Management</h3>
+            <p>Allow landlords to manage boarding-house rooms, tenants, meter readings, and utility expenses.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--water)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-key"/></svg></span>
+            <h3>Tenant Access</h3>
+            <p>Allow tenants to view their assigned room's utility information and billing details.</p>
+          </article>
+          <article class="feature-card glass reveal" style="--accent: var(--bill)">
+            <span class="feature-icon"><svg class="ico"><use href="#i-chart"/></svg></span>
+            <h3>Consumption Monitoring</h3>
+            <p>Present understandable consumption summaries and historical usage information.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section class="section" id="how-it-works" aria-labelledby="howTitle">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow reveal"><span class="dot dot-water"></span>How It Works</p>
+          <h2 class="section-title reveal" id="howTitle">From Meter Reading to Billing Record in Five Steps.</h2>
+        </div>
+
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step-num">01</span>
+            <span class="step-icon"><svg class="ico"><use href="#i-login"/></svg></span>
+            <h3>Sign In</h3>
+            <p>Users access their assigned UtiliTrack accounts.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">02</span>
+            <span class="step-icon"><svg class="ico"><use href="#i-layout"/></svg></span>
+            <h3>Access Your Dashboard</h3>
+            <p>Users see the information and features available for their assigned account role.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">03</span>
+            <span class="step-icon"><svg class="ico"><use href="#i-gauge"/></svg></span>
+            <h3>Record or Review Consumption</h3>
+            <p>Users manage meter readings and utility consumption information according to their role.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">04</span>
+            <span class="step-icon"><svg class="ico"><use href="#i-calc"/></svg></span>
+            <h3>Calculate Utility Bills</h3>
+            <p>The system calculates electricity and water expenses using applicable rates and billing information.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">05</span>
+            <span class="step-icon"><svg class="ico"><use href="#i-receipt"/></svg></span>
+            <h3>Review Billing Records</h3>
+            <p>Users can review their bills, consumption history, and relevant utility information.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= USER ROLES ================= -->
+    <section class="section section-alt" id="roles" aria-labelledby="rolesTitle">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow reveal"><span class="dot dot-bill"></span>User Roles</p>
+          <h2 class="section-title reveal" id="rolesTitle">Built for Every Kind of Utility User.</h2>
+          <p class="section-intro reveal">Each account has one role, and each role sees the tools that fit it.</p>
+        </div>
+
+        <div class="role-grid">
+          <article class="role-card glass reveal" style="--accent: var(--water)">
+            <span class="role-icon"><svg class="ico"><use href="#i-home"/></svg></span>
+            <h3>Household</h3>
+            <ul class="check-list">
+              <li><svg class="ico"><use href="#i-check"/></svg>Manage household utility information.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Record electricity and water meter readings.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Calculate and review utility bills.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Monitor consumption history.</li>
+            </ul>
+          </article>
+          <article class="role-card glass reveal" style="--accent: var(--elec)">
+            <span class="role-icon"><svg class="ico"><use href="#i-building"/></svg></span>
+            <h3>Landlord</h3>
+            <ul class="check-list">
+              <li><svg class="ico"><use href="#i-check"/></svg>Manage boarding-house rooms.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Manage tenant information.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Monitor main meter readings.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Distribute applicable utility expenses among rooms or tenants.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Review billing records.</li>
+            </ul>
+          </article>
+          <article class="role-card glass reveal" style="--accent: var(--bill)">
+            <span class="role-icon"><svg class="ico"><use href="#i-key"/></svg></span>
+            <h3>Tenant</h3>
+            <ul class="check-list">
+              <li><svg class="ico"><use href="#i-check"/></svg>Access assigned room information.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>Review assigned utility consumption.</li>
+              <li><svg class="ico"><use href="#i-check"/></svg>View billing details and payment-related information available to the tenant.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CTA + CONTACT ================= -->
+    <section class="cta" id="contact" aria-labelledby="ctaTitle">
+      <div class="cta-bg" aria-hidden="true"></div>
+      <div class="container">
+        <div class="cta-panel glass reveal">
+          <h2 class="cta-title" id="ctaTitle">Take Control of Your Utility Consumption.</h2>
+          <p class="cta-text">Make electricity and water management more organized with UtiliTrack.</p>
+          <a class="btn btn-primary btn-lg" href="index.html">
+            <svg class="ico"><use href="#i-login"/></svg>Sign In to UtiliTrack
+          </a>
+          <p class="cta-note">Accounts are created or provided according to the system's registration and account-access policy.</p>
+
+          <div class="contact-row">
+            <span class="contact-icon"><svg class="ico"><use href="#i-users"/></svg></span>
+            <p><strong>Need access or help with your account?</strong> Please contact your UtiliTrack system administrator or the landlord who manages your room.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="nav-brand" href="#home" aria-label="UtiliTrack home">
+          <img src="img/logo.png" alt="UtiliTrack logo" width="640" height="320">
+          <span class="nav-brand-text">
+            <span class="nav-brand-name">UtiliTrack</span>
+            <span class="nav-brand-tag">Utility Billing &amp; Tracking</span>
+          </span>
+        </a>
+        <p>Electricity and Water Utility Billing Calculator and Consumption Tracking System for households, landlords, and tenants.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Navigate</h3>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About the System</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#roles">User Roles</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a href="index.html">Sign In</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Main Features</h3>
+        <ul>
+          <li><a href="#features">Electricity Consumption Tracking</a></li>
+          <li><a href="#features">Water Consumption Tracking</a></li>
+          <li><a href="#features">Automated Billing Calculation</a></li>
+          <li><a href="#features">Billing History</a></li>
+          <li><a href="#features">Consumption Monitoring</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 UtiliTrack. All rights reserved.</p>
+      <a class="to-top" href="#home">Back to top<svg class="ico"><use href="#i-arrow"/></svg></a>
+    </div>
+  </footer>
+
+  <script src="js/landing.js" defer></script>
+</body>
+</html>

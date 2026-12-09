@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UtiliTrack Admin · Dashboard</title>
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#080D12">
+</head>
+<body class="guarded">
+  <nav id="nav" class="w3-sidebar w3-bar-block"></nav>
+  <div class="main">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-desc" id="today"></p>
+
+    <!-- Quick actions -->
+    <div class="quick">
+      <a href="notices.html?new=1" class="w3-button w3-teal w3-round w3-small"><i data-ico="plus"></i>Post a notice</a>
+      <a href="rates.html" class="w3-button w3-border w3-round w3-small"><i data-ico="rates"></i>Edit default rates</a>
+      <a href="records.html?status=unpaid" class="w3-button w3-border w3-round w3-small"><i data-ico="bill"></i>Unpaid bills</a>
+      <a href="users.html?status=disabled" class="w3-button w3-border w3-round w3-small"><i data-ico="alert"></i>Disabled accounts</a>
+      <a href="users.html" class="w3-button w3-border w3-round w3-small"><i data-ico="users"></i>Find a user</a>
+    </div>
+
+    <!-- Statistics (all from Firebase) -->
+    <div class="w3-row-padding" style="margin:0 -8px">
+      <div class="w3-col l2 m4 s6 w3-margin-bottom" style="padding:0 8px"><div class="stat featured" style="--accent:var(--violet)"><span class="ico" data-ico="users"></span><div class="value" id="sUsers">–</div><div class="label">Total users</div></div></div>
+      <div class="w3-col l2 m4 s6 w3-margin-bottom" style="padding:0 8px"><div class="stat" style="--accent:var(--mint)"><span class="ico" data-ico="home"></span><div class="value" id="sHouse">–</div><div class="label">Households</div></div></div>
+      <div class="w3-col l2 m4 s6 w3-margin-bottom" style="padding:0 8px"><div class="stat" style="--accent:var(--violet)"><span class="ico" data-ico="key"></span><div class="value" id="sLand">–</div><div class="label">Landlords</div></div></div>
+      <div class="w3-col l2 m4 s6 w3-margin-bottom" style="padding:0 8px"><div class="stat" style="--accent:var(--water)"><span class="ico" data-ico="door"></span><div class="value" id="sTen">–</div><div class="label">Tenants</div></div></div>
+      <div class="w3-col l2 m4 s6 w3-margin-bottom" style="padding:0 8px"><div class="stat" style="--accent:var(--elec)"><span class="ico" data-ico="bill"></span><div class="value" id="sBills">–</div><div class="label">Bills this month</div></div></div>
+      <div class="w3-col l2 m4 s6 w3-margin-bottom" style="padding:0 8px"><div class="stat" style="--accent:var(--violet)"><span class="ico" data-ico="check"></span><div class="value" id="sActive">–</div><div class="label">Active users this month</div></div></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="w3-row-padding" style="margin:0 -8px">
+      <div class="w3-col l5 m12" style="padding:0 8px">
+        <div class="card">
+          <h4><span class="legend-dot" style="background:var(--elec)"></span>Electricity logged (kWh)</h4>
+          <div id="chartKwh" class="bars" role="img" aria-label="Electricity logged per month"></div>
+        </div>
+      </div>
+      <div class="w3-col l4 m12" style="padding:0 8px">
+        <div class="card">
+          <h4><span class="legend-dot" style="background:var(--water)"></span>Water logged (m³)</h4>
+          <div id="chartM3" class="bars" role="img" aria-label="Water logged per month"></div>
+        </div>
+      </div>
+      <div class="w3-col l3 m12" style="padding:0 8px">
+        <div class="card">
+          <h4>User types</h4>
+          <div id="chartUsers"></div>
+          <p class="w3-small muted" id="disabledCount"></p>
+        </div>
+      </div>
+    </div>
+    <p class="chart-foot" style="clear:both">Charts show the last 6 billing periods, from household and main-meter bills only, so room shares are not counted twice. Hover a bar to see its value.</p>
+
+    <div class="w3-row-padding" style="margin:0 -8px">
+      <div class="w3-col l7" style="padding:0 8px">
+        <div class="card">
+          <h4>Newest sign-ups</h4>
+          <div class="w3-responsive">
+          <table class="w3-table-all w3-small">
+            <thead><tr class="w3-light-grey"><th>Name</th><th>Email</th><th>Role</th><th>Signed up</th></tr></thead>
+            <tbody id="newest"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+          </table>
+          </div>
+          <a href="users.html" class="w3-button w3-small w3-margin-top w3-border w3-round">All users →</a>
+        </div>
+        <div class="card">
+          <h4>Recent activity</h4>
+          <ul class="w3-ul" id="activity"><li class="muted">Loading…</li></ul>
+        </div>
+      </div>
+      <div class="w3-col l5" style="padding:0 8px">
+        <div class="card">
+          <h4>Latest published notice</h4>
+          <div id="notice" class="muted">Loading…</div>
+          <a href="notices.html" class="w3-button w3-small w3-margin-top w3-border w3-round">Manage notices →</a>
+        </div>
+        <div class="card">
+          <h4>Logged this month</h4>
+          <div class="w3-row" style="display:flex;gap:12px">
+            <div class="stat" style="--accent:var(--elec);flex:1"><span class="ico" data-ico="bolt"></span><div class="value" id="mKwh">–</div><div class="label">kWh electricity</div></div>
+            <div class="stat" style="--accent:var(--water);flex:1"><span class="ico" data-ico="drop"></span><div class="value" id="mM3">–</div><div class="label">m³ water</div></div>
+          </div>
+          <p class="w3-small muted">From household and main-meter bills created this month.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAdmin } from './js/auth-guard.js';
+    import { renderNav, escapeHtml, ICONS } from './js/nav.js';
+    import { db, collection, collectionGroup, getDocs, doc, getDoc } from './js/firebase.js';
+    import { ROLE_LABEL, dateStr, dateTimeStr, toDate, num, peso, isMeterTotal, ownerOf, showError, $ } from './js/util.js';
+
+    const { profile } = await requireAdmin();
+    renderNav(profile);
+    $('today').textContent = new Date().toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    /** Vertical bar chart drawn with plain HTML and CSS (no chart library needed). */
+    function barChart(el, data, color, fmt) {
+      const max = Math.max(...data.map((d) => d.value), 0);
+      el.innerHTML = data.map((d) => `
+        <div class="bar-col" data-tip="${d.label}: ${fmt(d.value)}">
+          <div class="bar-val">${fmt(d.value)}</div>
+          <div class="bar" style="height:${max ? Math.max((d.value / max) * 140, d.value ? 3 : 0) : 0}px;background:linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 35%, transparent))"></div>
+          <div class="bar-label">${d.label}</div>
+        </div>`).join('');
+    }
+
+    /** Horizontal bars for the user type distribution. */
+    function hBars(el, rows) {
+      const total = rows.reduce((a, r) => a + r.value, 0);
+      el.innerHTML = rows.map((r) => {
+        const pct = total ? Math.round((r.value / total) * 100) : 0;
+        return `<div class="w3-small" style="margin-bottom:14px" title="${r.label}: ${r.value} (${pct}%)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span><span class="legend-dot" style="background:${r.color}"></span>${r.label}</span><b>${r.value} <span class="muted">(${pct}%)</span></b></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${r.color}"></div></div>
+        </div>`;
+      }).join('');
+    }
+
+    try {
+      const [usersSnap, billsSnap, noticesSnap, ratesSnap] = await Promise.all([
+        getDocs(collection(db, 'users')),
+        getDocs(collectionGroup(db, 'bills')),
+        getDocs(collection(db, 'notices')),
+        getDoc(doc(db, 'settings', 'defaultRates')),
+      ]);
+      const allUsers = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const userById = Object.fromEntries(allUsers.map((u) => [u.id, u]));
+      const users = allUsers.filter((u) => u.role !== 'admin');
+      const count = (role) => users.filter((u) => u.role === role).length;
+      $('sUsers').textContent = users.length;
+      $('sHouse').textContent = count('household');
+      $('sLand').textContent = count('landlord');
+      $('sTen').textContent = count('tenant');
+
+      // This month's bills and active users (users who saved a bill this month).
+      const now = new Date();
+      const thisMonth = (ts) => { const d = toDate(ts); return d && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); };
+      const allBills = billsSnap.docs.map((d) => ({ owner: ownerOf(d), ...d.data() }));
+      const monthBills = allBills.filter((b) => thisMonth(b.createdAt));
+      $('sBills').textContent = monthBills.length;
+      $('sActive').textContent = new Set(monthBills.map((b) => b.owner)).size;
+      const monthMeter = monthBills.filter(isMeterTotal);
+      $('mKwh').textContent = num(monthMeter.reduce((a, b) => a + Number(b.electricity?.kwh || 0), 0));
+      $('mM3').textContent = num(monthMeter.reduce((a, b) => a + Number(b.water?.m3 || 0), 0));
+
+      // Monthly usage charts: last 6 billing periods, meter totals only.
+      const periods = [];
+      for (let i = 5; i >= 0; i -= 1) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        periods.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: `${SHORT[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` });
+      }
+      const meterBills = allBills.filter(isMeterTotal);
+      const sumFor = (key, f) => meterBills.filter((b) => b.periodKey === key).reduce((a, b) => a + f(b), 0);
+      barChart($('chartKwh'), periods.map((p) => ({ label: p.label, value: sumFor(p.key, (b) => Number(b.electricity?.kwh || 0)) })), 'var(--elec)', (v) => num(v, 0));
+      barChart($('chartM3'), periods.map((p) => ({ label: p.label, value: sumFor(p.key, (b) => Number(b.water?.m3 || 0)) })), 'var(--water)', (v) => num(v, 1));
+
+      hBars($('chartUsers'), [
+        { label: 'Households', value: count('household'), color: 'var(--mint)' },
+        { label: 'Landlords', value: count('landlord'), color: 'var(--violet)' },
+        { label: 'Tenants', value: count('tenant'), color: 'var(--water)' },
+      ]);
+      const disabled = users.filter((u) => u.status === 'disabled').length;
+      $('disabledCount').textContent = `${disabled} disabled account${disabled === 1 ? '' : 's'}`;
+
+      // Newest sign-ups.
+      const byNewest = (a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0);
+      const newest = [...users].sort(byNewest).slice(0, 5);
+      $('newest').innerHTML = newest.length
+        ? newest.map((u) => `<tr><td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.email)}</td><td>${ROLE_LABEL[u.role] || escapeHtml(u.role)}</td><td>${dateStr(u.createdAt)}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="muted">No users yet.</td></tr>';
+
+      // Latest published notice.
+      const notices = noticesSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byNewest);
+      const published = notices.filter((n) => n.published);
+      $('notice').innerHTML = published[0]
+        ? `<b>${escapeHtml(published[0].title)}</b><p>${escapeHtml(published[0].body)}</p><span class="w3-small muted">For: ${escapeHtml(published[0].audience || 'all')} · ${dateStr(published[0].createdAt)}</span>`
+        : 'No published notice.';
+
+      // Recent activity: sign-ups, saved bills, notices and rate changes, newest first.
+      const events = [];
+      users.forEach((u) => events.push({ at: toDate(u.createdAt), icon: 'users', text: `<b>${escapeHtml(u.name)}</b> signed up as ${ROLE_LABEL[u.role] || escapeHtml(u.role)}` }));
+      allBills.filter((b) => b.kind !== 'room').forEach((b) => events.push({
+        at: toDate(b.updatedAt || b.createdAt), icon: 'bill',
+        text: `<b>${escapeHtml(userById[b.owner]?.name || 'A user')}</b> saved the ${escapeHtml(b.periodLabel)} bill (${peso(b.total)})`,
+      }));
+      notices.forEach((n) => events.push({ at: toDate(n.createdAt), icon: 'notices', text: `Notice <b>${escapeHtml(n.title)}</b> ${n.published ? 'published' : 'drafted'}` }));
+      if (ratesSnap.exists()) {
+        const r = ratesSnap.data();
+        events.push({ at: toDate(r.updatedAt), icon: 'rates', text: `Default rates updated by <b>${escapeHtml(r.updatedByName || 'an admin')}</b>` });
+      }
+      const recent = events.filter((e) => e.at).sort((a, b) => b.at - a.at).slice(0, 8);
+      $('activity').innerHTML = recent.length
+        ? recent.map((e) => `<li class="w3-small act"><span class="act-ico">${ICONS[e.icon]}</span><div>${e.text}<br><span class="muted">${dateTimeStr(e.at)}</span></div></li>`).join('')
+        : '<li class="muted">No activity yet.</li>';
+    } catch (err) {
+      showError(err);
+    }
+  </script>
+</body>
+</html>
